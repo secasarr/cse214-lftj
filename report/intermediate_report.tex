@@ -84,6 +84,10 @@ performance while LFTJ remains stable.
         robustness.
 \end{enumerate}
 
+\noindent
+All source code, benchmark scripts, and reproducible instructions are
+available at \url{https://github.com/secasarr/cse214-lftj}.
+
 % ============================================================================
 \section{Addressing Instructor Feedback}
 
@@ -658,7 +662,9 @@ The core system is fully implemented and tested.  We have a generic LFTJ
 engine supporting any full conjunctive query, a trie iterator with
 binary-search operations and full instrumentation, a variable ordering
 optimizer with three heuristics and a micro-benchmark selector, and a binary
-hash-join baseline with a greedy ordering heuristic.  The benchmark pipeline
+hash-join baseline with a greedy ordering heuristic.  The complete codebase
+and reproduction scripts are publicly available at
+\url{https://github.com/secasarr/cse214-lftj}.  The benchmark pipeline
 covers five dataset families with multi-seed execution, automated aggregation,
 and 12 publication-quality plots including error-bar figures.  A 35-test
 pytest suite verifies correctness across all query patterns, dataset families,
