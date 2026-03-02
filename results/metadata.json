@@ -1,0 +1,20 @@
+{
+  "timestamp": "2026-03-01 19:22:16",
+  "quick": true,
+  "num_rows_raw": 399,
+  "seeds": 1,
+  "seed_base": 0,
+  "queries": [
+    "triangle",
+    "four_cycle",
+    "chain"
+  ],
+  "datasets": [
+    "random",
+    "structured",
+    "adversary",
+    "powerlaw",
+    "order_sens"
+  ],
+  "elapsed_s": 1.07
+}
