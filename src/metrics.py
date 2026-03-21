@@ -70,6 +70,7 @@ def aggregate_results(raw_csv_path: str, agg_csv_path: str) -> None:
     import pandas as pd
 
     df = pd.read_csv(raw_csv_path)
+    df["var_order"] = df["var_order"].fillna("")
 
     group_cols = [
         "query",

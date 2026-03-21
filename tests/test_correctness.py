@@ -29,6 +29,7 @@ from src.ordering import (
     order_min_width,
 )
 from src.query import (
+    Atom,
     Query,
     chain_query,
     four_cycle_query,
@@ -330,3 +331,122 @@ class TestGreedyBaseline:
         result, _ = binary_join(q, store, join_order=order)
         baseline, _ = binary_join(q, store)
         assert set(result) == set(baseline)
+
+
+# ========== galloping seek ==================================================
+
+
+class TestGalloping:
+    def test_galloping_matches_binary_seek_triangle(self):
+        """Galloping seek produces the same results as plain binary seek."""
+        q = triangle_query()
+        store = structured_triangle_store(6)
+        standard = set(leapfrog_triejoin(q, store))
+        galloping = set(leapfrog_triejoin(q, store, galloping=True))
+        assert galloping == standard
+        assert len(standard) > 0
+
+    def test_galloping_matches_binary_seek_four_cycle(self):
+        q = four_cycle_query()
+        store = structured_four_cycle_store(5)
+        standard = set(leapfrog_triejoin(q, store))
+        galloping = set(leapfrog_triejoin(q, store, galloping=True))
+        assert galloping == standard
+
+    def test_galloping_matches_binary_seek_adversary(self):
+        q = triangle_query()
+        store = adversary_triangle_store(8)
+        standard = set(leapfrog_triejoin(q, store))
+        galloping = set(leapfrog_triejoin(q, store, galloping=True))
+        assert galloping == standard
+
+    def test_galloping_random_data(self):
+        q = four_cycle_query()
+        store = random_store_for_query(q, num_tuples=20, domain=8, seed=99)
+        standard = set(leapfrog_triejoin(q, store))
+        galloping = set(leapfrog_triejoin(q, store, galloping=True))
+        assert galloping == standard
+
+    def test_galloping_empty_relation(self):
+        q = triangle_query()
+        store = RelationStore()
+        store.add_relation(Relation("R", 2))
+        S = Relation("S", 2)
+        S.bulk_add([(0, 1)])
+        store.add_relation(S)
+        T = Relation("T", 2)
+        T.bulk_add([(0, 1)])
+        store.add_relation(T)
+        result = set(leapfrog_triejoin(q, store, galloping=True))
+        assert result == set()
+
+
+# ========== higher-arity relations ==========================================
+
+
+class TestHigherArity:
+    def test_ternary_binary_join(self):
+        """LFTJ correctly handles a join between a ternary and a binary relation."""
+        q = Query(
+            atoms=[Atom("R", ("a", "b", "c")), Atom("S", ("a", "d"))],
+            var_order=("a", "b", "c", "d"),
+        )
+        store = RelationStore()
+        R = Relation("R", 3)
+        R.bulk_add([(0, 1, 2), (0, 2, 3), (1, 0, 2)])
+        store.add_relation(R)
+        S = Relation("S", 2)
+        S.bulk_add([(0, 5), (0, 6), (1, 7)])
+        store.add_relation(S)
+
+        lftj_result = set(leapfrog_triejoin(q, store))
+        expected = {
+            (0, 1, 2, 5),
+            (0, 1, 2, 6),
+            (0, 2, 3, 5),
+            (0, 2, 3, 6),
+            (1, 0, 2, 7),
+        }
+        assert lftj_result == expected
+
+        bin_result, _ = binary_join(q, store)
+        assert set(bin_result) == expected
+
+    def test_ternary_self_join(self):
+        """Two ternary relations joined on two shared variables."""
+        q = Query(
+            atoms=[Atom("R", ("a", "b", "c")), Atom("S", ("b", "c", "d"))],
+            var_order=("a", "b", "c", "d"),
+        )
+        store = RelationStore()
+        R = Relation("R", 3)
+        R.bulk_add([(0, 1, 2), (1, 1, 2), (2, 3, 4)])
+        store.add_relation(R)
+        S = Relation("S", 3)
+        S.bulk_add([(1, 2, 9), (3, 4, 8)])
+        store.add_relation(S)
+
+        lftj_result = set(leapfrog_triejoin(q, store))
+        expected = {(0, 1, 2, 9), (1, 1, 2, 9), (2, 3, 4, 8)}
+        assert lftj_result == expected
+
+        bin_result, _ = binary_join(q, store)
+        assert set(bin_result) == expected
+
+    def test_ternary_with_galloping(self):
+        """Galloping seek works correctly on ternary relations."""
+        q = Query(
+            atoms=[Atom("R", ("a", "b", "c")), Atom("S", ("a", "d"))],
+            var_order=("a", "b", "c", "d"),
+        )
+        store = RelationStore()
+        R = Relation("R", 3)
+        R.bulk_add([(0, 1, 2), (0, 2, 3), (1, 0, 2)])
+        store.add_relation(R)
+        S = Relation("S", 2)
+        S.bulk_add([(0, 5), (0, 6), (1, 7)])
+        store.add_relation(S)
+
+        standard = set(leapfrog_triejoin(q, store))
+        galloping = set(leapfrog_triejoin(q, store, galloping=True))
+        assert galloping == standard

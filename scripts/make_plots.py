@@ -27,6 +27,7 @@ OUT_DIR = "results/plots"
 QUERY_NAMES = ["triangle", "four_cycle", "chain"]
 COLORS = {
     "lftj": "#2196F3",
+    "lftj_galloping": "#1565C0",
     "lftj_micro": "#00BCD4",
     "lftj_min_width": "#4CAF50",
     "lftj_min_degree": "#8BC34A",
@@ -439,8 +440,8 @@ def plot_runtime_errorbars(rows: list[dict], is_agg: bool):
         if is_agg:
             lo = [_col_p25(r, "runtime_s") for r in msub]
             hi = [_col_p75(r, "runtime_s") for r in msub]
-            yerr_lo = [y - low for y, low in zip(ys, lo)]
-            yerr_hi = [h - y for h, y in zip(ys, hi)]
+            yerr_lo = [max(0.0, y - low) for y, low in zip(ys, lo)]
+            yerr_hi = [max(0.0, high - y) for y, high in zip(ys, hi)]
             ax.errorbar(
                 xs,
                 ys,

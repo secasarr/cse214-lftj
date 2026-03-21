@@ -1,8 +1,8 @@
 {
-  "timestamp": "2026-03-01 19:22:16",
-  "quick": true,
-  "num_rows_raw": 399,
-  "seeds": 1,
+  "timestamp": "2026-03-17 19:03:57",
+  "quick": false,
+  "num_rows_raw": 2673,
+  "seeds": 3,
   "seed_base": 0,
   "queries": [
     "triangle",
@@ -16,5 +16,5 @@
     "powerlaw",
     "order_sens"
   ],
-  "elapsed_s": 1.07
+  "elapsed_s": 137.01
 }

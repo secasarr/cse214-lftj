@@ -25,6 +25,7 @@ def leapfrog_triejoin(
     query: Query,
     store: RelationStore,
     op_counter: dict[str, int] | None = None,
+    galloping: bool = False,
 ) -> list[tuple[int, ...]]:
     """Execute *query* over *store* and return all result tuples."""
     if op_counter is None:
@@ -35,7 +36,9 @@ def leapfrog_triejoin(
     iter_map: dict[str, TrieIterator] = {}
     for atom in query.atoms:
         rel = store.get(atom.rel_name)
-        it = build_trie_iterator(rel, atom.variables, query.var_order, op_counter)
+        it = build_trie_iterator(
+            rel, atom.variables, query.var_order, op_counter, galloping=galloping
+        )
         iter_map[atom.rel_name] = it
 
     # At depth d for variable v, every atom mentioning v participates.

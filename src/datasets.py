@@ -242,18 +242,16 @@ def powerlaw_store_for_query(
 # Data that strongly favours one binary join order over another.
 
 
-def order_sensitive_four_cycle_store(n: int) -> RelationStore:
+def order_sensitive_four_cycle_store(n: int, seed: int = 42) -> RelationStore:
     """R(a,b), S(b,c), T(c,d), U(a,d).
 
-    R: sparse (n random edges)  — low |R|.
-    S: K_n (dense).
-    T: K_n (dense).
-    U: K_n (dense).
+    R: sparse (n random edges), low |R|.
+    S, T, U: K_n (dense).
 
-    Order [R,S,T,U]:  R⋈S starts small → good.
-    Order [S,T,U,R]:  S⋈T = O(n^3) → bad.
+    Order [R,S,T,U]: R join S starts small, good.
+    Order [S,T,U,R]: S join T = O(n^3), bad.
     """
-    rng = random.Random(42)
+    rng = random.Random(seed)
     sparse = list(
         {(rng.randint(0, n - 1), rng.randint(0, n - 1)) for _ in range(n * 3)}
     )
@@ -275,13 +273,13 @@ def order_sensitive_four_cycle_store(n: int) -> RelationStore:
     return store
 
 
-def order_sensitive_triangle_store(n: int) -> RelationStore:
+def order_sensitive_triangle_store(n: int, seed: int = 42) -> RelationStore:
     """R(a,b), S(b,c), T(a,c).
-    R: sparse (≈n edges), S: K_n, T: K_n.
-    Order [R,S,T] starts with small R → fast.
-    Order [S,T,R] starts with dense S⋈T → slow.
+    R: sparse (about n edges), S: K_n, T: K_n.
+    Order [R,S,T] starts with small R, fast.
+    Order [S,T,R] starts with dense S join T, slow.
     """
-    rng = random.Random(42)
+    rng = random.Random(seed)
     sparse = list(
         {(rng.randint(0, n - 1), rng.randint(0, n - 1)) for _ in range(n * 3)}
     )
@@ -300,13 +298,13 @@ def order_sensitive_triangle_store(n: int) -> RelationStore:
     return store
 
 
-def order_sensitive_chain_store(n: int) -> RelationStore:
+def order_sensitive_chain_store(n: int, seed: int = 42) -> RelationStore:
     """R(a,b), S(b,c), T(c,d).
-    R: K_n, S: sparse (≈n), T: K_n.
-    Order [R,S,T]: R⋈S small because S is small → good.
+    R: K_n, S: sparse (about n edges), T: K_n.
+    Order [R,S,T]: R join S small because S is small, good.
     Order [R,T,S] or others: cross-product blow-up.
     """
-    rng = random.Random(42)
+    rng = random.Random(seed)
     sparse = list(
         {(rng.randint(0, n - 1), rng.randint(0, n - 1)) for _ in range(n * 3)}
     )

@@ -32,11 +32,13 @@ class TrieIterator:
         sorted_tuples: list[tuple[int, ...]],
         depth_count: int,
         op_counter: dict | None = None,
+        galloping: bool = False,
     ) -> None:
         self._data = sorted_tuples
         self._max_depth = depth_count
         self._n = len(sorted_tuples)
         self._ops = op_counter if op_counter is not None else {}
+        self._galloping = galloping
 
         self._lo: list[int] = [0] * depth_count
         self._hi: list[int] = [self._n] * depth_count
@@ -104,14 +106,31 @@ class TrieIterator:
         self._pos[d] = p
 
     def seek(self, target: int) -> None:
-        """Advance to the first key >= *target* at this depth."""
+        """Advance to the first key >= *target* at this depth.
+
+        When galloping mode is enabled, uses exponential search to locate
+        a narrow candidate range before binary searching within it.
+        This is O(log d) where d is the distance to the target, versus
+        O(log n) for plain binary search.
+        """
         self._inc("seek")
         d = self._depth
         lo = self._pos[d]
         hi = self._hi[d]
         if lo >= hi:
             return
-        left, right = lo, hi
+
+        if self._galloping:
+            if self._key_at(lo) >= target:
+                return
+            bound = 1
+            while lo + bound < hi and self._key_at(lo + bound) < target:
+                bound *= 2
+            left = lo + (bound >> 1)
+            right = min(lo + bound + 1, hi)
+        else:
+            left, right = lo, hi
+
         while left < right:
             mid = (left + right) // 2
             if self._key_at(mid) < target:
@@ -131,6 +150,7 @@ def build_trie_iterator(
     atom_vars: tuple[str, ...],
     global_order: tuple[str, ...],
     op_counter: dict | None = None,
+    galloping: bool = False,
 ) -> TrieIterator:
     """Build a TrieIterator for *relation* with columns reordered to match the
     global variable ordering.
@@ -146,4 +166,4 @@ def build_trie_iterator(
     col_order = tuple(var_to_col[v] for v in relevant)
     depth_count = len(atom_vars)
     sorted_tuples = relation.sorted_by(col_order)
-    return TrieIterator(sorted_tuples, depth_count, op_counter)
+    return TrieIterator(sorted_tuples, depth_count, op_counter, galloping=galloping)

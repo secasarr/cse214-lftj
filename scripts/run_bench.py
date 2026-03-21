@@ -118,10 +118,11 @@ def _bench_lftj(
     tpr: int,
     seed: int,
     label: str = "lftj",
+    galloping: bool = False,
 ) -> RunMetrics:
     ops: dict[str, int] = {}
     with timer() as elapsed:
-        result = leapfrog_triejoin(query, store, op_counter=ops)
+        result = leapfrog_triejoin(query, store, op_counter=ops, galloping=galloping)
     return RunMetrics(
         query_name=qname,
         method=label,
@@ -187,6 +188,20 @@ def run_suite_on_store(
     m = _bench_lftj(qname, query, store, dataset_tag, domain, tpr, seed, "lftj")
     rows.append(m)
     print(f"lftj={m.runtime_s:.4f}s ", end="", flush=True)
+
+    m = _bench_lftj(
+        qname,
+        query,
+        store,
+        dataset_tag,
+        domain,
+        tpr,
+        seed,
+        "lftj_galloping",
+        galloping=True,
+    )
+    rows.append(m)
+    print(f"gal={m.runtime_s:.4f}s ", end="", flush=True)
 
     for hname in ("min_width", "min_degree", "max_selectivity"):
         opt_order = HEURISTICS[hname](query, store)
@@ -332,7 +347,7 @@ def main() -> None:
                     flush=True,
                 )
                 builder = DATASET_BUILDERS[(qname, "order_sens")]
-                store = builder(n)
+                store = builder(n, seed=seed)
                 run_suite_on_store(qname, qfn, store, "order_sens", n, tpr, seed, rows)
                 print()
 

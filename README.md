@@ -9,11 +9,11 @@ optimizer, and comprehensive benchmarking across five dataset families.
 ```bash
 pip install -r requirements.txt
 
-make test          # 35 pytest tests
+make test          # 43 pytest tests
 make bench         # full benchmark (3 seeds) -> results/bench_raw.csv, bench_agg.csv
 make bench-quick   # fast sanity check (1 seed, small sizes)
 make plots         # figures -> results/plots/
-make report        # LaTeX -> report/intermediate_report.pdf
+make final-report  # LaTeX -> report/final_report.pdf
 ```
 
 Formatting and linting:
@@ -22,6 +22,18 @@ Formatting and linting:
 make format        # auto-format with Black + Ruff --fix
 make lint          # check without modifying
 make precommit     # run pre-commit hooks on all files
+```
+
+## Full Reproduction
+
+To reproduce the complete pipeline from scratch:
+
+```bash
+make clean         # remove all generated artifacts
+make test          # verify correctness (43 tests)
+make bench         # full benchmark with 3 seeds (~10-30 min)
+make plots         # regenerate all 12 figures
+make final-report  # compile final report PDF
 ```
 
 ## Results Files
@@ -75,14 +87,18 @@ src/
   metrics.py               Timing, metric collection, aggregation
 
 tests/
-  test_correctness.py      35 tests across all queries and families
+  test_correctness.py      43 tests: queries, families, galloping seek, higher-arity
 
 scripts/
   run_bench.py             Benchmark runner (multi-seed) -> CSV + metadata
   make_plots.py            Plot generator -> results/plots/
 
 report/
-  intermediate_report.tex  LaTeX intermediate report
+  final_report.tex         LaTeX final report source
+  intermediate_report.tex  LaTeX intermediate report (historical)
+
+slides/
+  (presentation slides)
 ```
 
 ## Supported Queries
@@ -100,7 +116,7 @@ All run through the same generic engine with no per-query special-casing:
 | Family         | Purpose                                             |
 |----------------|-----------------------------------------------------|
 | Random         | Uniform baseline                                    |
-| Structured     | Complete graph K_n — worst-case intermediate blowup |
+| Structured     | Complete graph K_n, worst-case intermediate blowup  |
 | Adversary      | Huge binary intermediate, modest LFTJ output        |
 | Power-law      | Zipf-distributed degrees (social-graph mimic)       |
 | Order-sensitive| Favours one binary join order over another           |
