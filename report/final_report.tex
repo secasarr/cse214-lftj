@@ -5,8 +5,6 @@
 \usepackage{booktabs}
 \usepackage{hyperref}
 \usepackage{natbib}
-\usepackage{algorithm}
-\usepackage{algpseudocode}
 \usepackage{subcaption}
 
 \title{Implementing and Evaluating Leapfrog Triejoin:\\
@@ -176,8 +174,8 @@ low cardinality and placing its variables early.
 % ============================================================================
 \section{Implementation}
 
-The system comprises eight Python modules under \texttt{src/}, all
-covered by the 43-test correctness suite.
+The system comprises eight Python modules under \texttt{src/},
+validated by a 43-test correctness suite.
 
 \subsection{Query Model}
 An \texttt{Atom} holds a relation name and a tuple of variable names.  A
