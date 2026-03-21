@@ -5,7 +5,6 @@
 \usepackage{booktabs}
 \usepackage{hyperref}
 \usepackage{natbib}
-\usepackage{subcaption}
 
 \title{Implementing and Evaluating Leapfrog Triejoin:\\
   A Worst-Case Optimal Join Engine with\\Variable Ordering Optimization}
@@ -57,15 +56,16 @@ Umbra~\cite{freitag2020} integrates WCOJ within a compiled query engine,
 and Ngo~\cite{ngo2018} surveys worst-case optimal join techniques and open
 problems.
 
-This work makes two contributions.  First, we implement a generic LFTJ
-engine that handles \emph{any} full conjunctive query over relations of
-arbitrary arity, and compare it against a materialized binary hash-join
-baseline.  Second, we study how the global variable ordering affects both
-runtime and iterator work, evaluating four ordering strategies across five
-purpose-built dataset families.  Structured data highlights the polynomial
-gap in intermediates, adversarial data exposes the worst-case blowup of
-binary plans, and order-sensitive data isolates the effect of join-order
-choice on binary performance while confirming LFTJ's stability.
+This work makes four contributions: (1)~a generic LFTJ engine that
+handles \emph{any} full conjunctive query over relations of arbitrary
+arity; (2)~a variable ordering optimizer with three static heuristics and
+a micro-benchmark selector; (3)~a binary hash-join baseline with a greedy
+join-order heuristic for controlled comparison; and (4)~a reproducible
+empirical evaluation across five purpose-built dataset families.
+Structured data highlights the polynomial gap in intermediates,
+adversarial data exposes the worst-case blowup of binary plans, and
+order-sensitive data isolates the effect of join-order choice on binary
+performance while confirming LFTJ's stability.
 
 \medskip\noindent\textbf{Contributions.}
 \begin{enumerate}
@@ -186,6 +186,7 @@ and chain), but the engine is fully generic, handles relations of any arity,
 and requires no per-query code.
 
 \subsection{Trie Iterator}
+\label{sec:trie-iter}
 A trie iterator presents a relation as a hierarchy of sorted key streams,
 one level per attribute in the global variable order.  At each level, it
 exposes only the distinct values consistent with the prefix bound at
@@ -305,7 +306,8 @@ families.
 \begin{table}[h]
 \centering
 \caption{Peak intermediate tuples on \textbf{structured} ($K_n$) datasets
-(4-cycle, structured family, $n \in \{14, 22\}$, peak intermediate tuples).}
+.}
+% source: triangle and 4-cycle, structured family, n in {14, 22}, peak intermediate tuples
 \label{tab:intermediate-struct}
 \begin{tabular}{@{}llrrr@{}}
 \toprule
@@ -323,7 +325,8 @@ Triangle  & 22 & 0 &  9,702 &  9,240 \\
 \centering
 \caption{Peak intermediate tuples on \textbf{adversary} datasets.
 Binary order~0 joins the two dense relations first, maximizing the
-intermediate (4-cycle, adversary, $n{=}22$, peak intermediate tuples).}
+intermediate.}
+% source: 4-cycle, adversary, n=22, peak intermediate tuples
 \label{tab:intermediate-adv}
 \begin{tabular}{@{}llrrrr@{}}
 \toprule
@@ -338,11 +341,12 @@ Triangle  & 22 & 0 &   9,702 &   462 &   462 \\
 On structured data (Table~\ref{tab:intermediate-struct}), the binary plan
 materializes 203K intermediates for the 4-cycle at $n{=}22$ versus 194K
 in the final output, a modest 1.05$\times$ ratio reflecting the uniform
-density (4-cycle, structured, $n{=}22$, peak intermediate).  The adversary
+density.  The adversary
 family (Table~\ref{tab:intermediate-adv}) presents a far sharper picture:
 binary order~0 produces 203K intermediates while the output is only 9.2K,
-a 22$\times$ blowup (4-cycle, adversary, $n{=}22$, peak intermediate).
+a 22$\times$ blowup.
 LFTJ materializes zero intermediates in both scenarios.
+Figure~\ref{fig:adv} visualizes this gap across all tested sizes.
 
 \begin{figure}[h]
 \centering
@@ -352,18 +356,19 @@ LFTJ materializes zero intermediates in both scenarios.
   intermediate is exactly zero at every size, while dense-first binary
   order~0 grows super-linearly.  Order~1, which processes the selective
   relation earlier, stays much closer to the output size, illustrating that
-  the binary blowup is highly order-dependent
-  (all queries, adversary, $n \in [4,22]$, peak intermediate).}
+  the binary blowup is highly order-dependent.}
+% source: all queries, adversary, n in [4,22], peak intermediate
 \label{fig:adv}
 \end{figure}
 
 \subsection{Variable Ordering Study}
+\label{sec:ordering-study}
 
 \begin{table}[h]
 \centering
 \caption{LFTJ runtime (seconds) under different variable orderings,
-\textbf{adversary} 4-cycle at $n{=}22$
-(4-cycle, adversary, $n{=}22$, runtime).}
+\textbf{adversary} 4-cycle at $n{=}22$.}
+% source: 4-cycle, adversary, n=22, runtime
 \label{tab:ordering}
 \begin{tabular}{@{}lrl@{}}
 \toprule
@@ -381,8 +386,7 @@ micro-bench      & 0.047 & d-a-c-b \\
 Table~\ref{tab:ordering} shows that ordering has a dramatic effect.
 \texttt{min\_degree} and \texttt{micro} both place the low-cardinality
 variable $d$ (constrained by the diagonal $U$) early, achieving a
-3.7$\times$ speedup over the default $(a,b,c,d)$ (4-cycle, adversary,
-$n{=}22$).  Binding a selective variable early eliminates large portions
+3.7$\times$ speedup over the default $(a,b,c,d)$.  Binding a selective variable early eliminates large portions
 of the search space before the leapfrog reaches denser relations.
 \texttt{min\_width} also achieves a 3.3$\times$ speedup by reordering
 so that high-participation variables come first, incidentally placing
@@ -399,8 +403,8 @@ here selects the same ordering as the default, provides no benefit.
   sizes at every depth, and the heuristics have nothing to exploit.  This
   contrasts sharply with the adversary results in Table~\ref{tab:ordering},
   where one relation is highly selective and ordering makes a 3.7$\times$
-  difference
-  (all queries, structured, $n \in [4,22]$, median runtime).}
+  difference.}
+% source: all queries, structured, n in [4,22], median runtime
 \label{fig:ordering}
 \end{figure}
 
@@ -413,7 +417,8 @@ no variable is more constraining than any other, and all orderings prune at
 the same rate.  On the adversary family (Table~\ref{tab:ordering}), one
 relation is restricted to the diagonal, making its variable far more
 selective; heuristics that detect this asymmetry achieve a 3.7$\times$
-speedup.
+speedup.  Figure~\ref{fig:ordering-ops} corroborates this with operation
+counts.
 
 \begin{figure}[h]
 \centering
@@ -423,12 +428,15 @@ speedup.
   algorithmic work that tracks the output size up to a logarithmic factor.
   The near-identical curves across heuristics confirm that the runtime overlap
   in Figure~\ref{fig:ordering} reflects equal algorithmic work, not measurement
-  noise
-  (all queries, structured, $n \in [4,22]$, seek count).}
+  noise.}
+% source: all queries, structured, n in [4,22], seek count
 \label{fig:ordering-ops}
 \end{figure}
 
 \subsection{Binary Join-Order Sensitivity}
+
+Figure~\ref{fig:binary-sens} shows binary join runtime on order-sensitive
+data across all three query patterns.
 
 \begin{figure}[h]
 \centering
@@ -438,8 +446,8 @@ speedup.
   which atom to process first can change binary runtime by an order of
   magnitude, because a dense-first plan builds a large intermediate before the
   sparse relation filters it.  LFTJ (blue circles) is included for reference
-  and remains stable regardless of which relation is sparse
-  (all queries, order-sensitive, $n \in [4,22]$, median runtime).}
+  and remains stable regardless of which relation is sparse.}
+% source: all queries, order-sensitive, n in [4,22], median runtime
 \label{fig:binary-sens}
 \end{figure}
 
@@ -458,7 +466,7 @@ atom is processed first, though the magnitude depends on how asymmetric the
 data is.  On adversary data, where the asymmetry is extreme, the binary
 join-order sensitivity exceeds 10$\times$ in runtime: for the 4-cycle at
 $n{=}22$, binary order~0 (dense-first) takes 0.146s while order~1
-(selective-first) takes only 0.014s (4-cycle, adversary, $n{=}22$, runtime).
+(selective-first) takes only 0.014s.
 The greedy heuristic generally identifies a near-optimal order, but does not
 always match the best fixed ordering.  LFTJ, by contrast, intersects all
 relevant iterators at every depth and is therefore largely insensitive to the
@@ -509,14 +517,15 @@ cardinality.
 \begin{table}[h]
 \centering
 \caption{Runtime (seconds) on structured datasets at the largest tested size
-(all queries, structured, $n{=}22$, runtime).}
+($n{=}22$).}
+% source: all queries, structured, n=22, runtime
 \label{tab:runtime}
 \begin{tabular}{@{}llrrrr@{}}
 \toprule
 Query & $n$ & LFTJ & LFTJ (opt) & Binary (best) & Output \\
 \midrule
 Triangle  & 22 & 0.047 & 0.046 & 0.013 & 9,240 \\
-4-cycle   & 22 & 0.981 & 0.971 & 0.292 & 194,502 \\
+4-cycle   & 22 & 0.981 & 0.962 & 0.292 & 194,502 \\
 Chain     & 22 & 0.386 & 0.343 & 0.148 & 203,742 \\
 \bottomrule
 \end{tabular}
@@ -526,11 +535,11 @@ In wall-clock time (Table~\ref{tab:runtime}), the binary baseline is
 2--3$\times$ faster on structured data.  LFTJ issues millions of
 fine-grained iterator calls, each dispatched through Python's method
 resolution with dictionary counter updates, while the hash-join operates
-in bulk using C-implemented dictionary primitives (all queries, structured,
-$n{=}22$, runtime).  At larger sizes on adversarial data, however, the
+in bulk using C-implemented dictionary primitives.  At larger sizes on adversarial data, however, the
 cost of allocating and filtering the binary plan's large intermediate
 erodes its constant-factor advantage, and runtime becomes comparable to
 LFTJ despite the vastly larger intermediate.
+Figure~\ref{fig:runtime-struct} plots the scaling curves.
 
 \begin{figure}[h]
 \centering
@@ -539,8 +548,8 @@ LFTJ despite the vastly larger intermediate.
   Both LFTJ and the binary baseline scale polynomially, but the binary join is
   2--3$\times$ faster in wall-clock time due to Python's per-call overhead on
   LFTJ's fine-grained iterator operations.  The gap narrows at larger $n$
-  as the binary plan's intermediate allocation cost grows
-  (all queries, structured, $n \in [4,22]$, median runtime).}
+  as the binary plan's intermediate allocation cost grows.}
+% source: all queries, structured, n in [4,22], median runtime
 \label{fig:runtime-struct}
 \end{figure}
 
@@ -554,8 +563,8 @@ LFTJ despite the vastly larger intermediate.
   tight error bars demonstrate low run-to-run variance, confirming that the
   observed performance differences are algorithmic rather than noise.
   Note the widening gap between \texttt{binary\_order\_0} and the LFTJ
-  variants as $n$ grows
-  (4-cycle, adversary, $n \in [4,22]$, median runtime $\pm$ IQR).}
+  variants as $n$ grows.}
+% source: 4-cycle, adversary, n in [4,22], median runtime +/- IQR
 \label{fig:errorbars}
 \end{figure}
 
@@ -575,8 +584,8 @@ variance is slightly higher, but median trends remain stable.
   calls dominate because they are invoked at every step of the leapfrog
   cycle, while \texttt{seek()} grows proportional to output size (plus a
   $\log n$ factor).  This breakdown provides a hardware-independent view of
-  algorithmic work that complements wall-clock timing
-  (all queries, structured, $n \in [4,22]$, operation counts).}
+  algorithmic work that complements wall-clock timing.}
+% source: all queries, structured, n in [4,22], operation counts
 \label{fig:ops}
 \end{figure}
 
@@ -617,6 +626,7 @@ design rather than implementation maturity.
 
 % ============================================================================
 \section{Future Work}
+\label{sec:future}
 
 With the core engine, ordering optimizer, and benchmark infrastructure
 complete, several directions would further strengthen this work.
@@ -650,14 +660,12 @@ five dataset families).
 Three findings emerge from the evaluation.  First, LFTJ completely
 eliminates the intermediate blowup that binary plans suffer on cyclic
 queries: on the 4-cycle at $n{=}22$, the dense-first binary plan
-materializes over 203K intermediate tuples while LFTJ produces zero
-(4-cycle, adversary, $n{=}22$, peak intermediate).  Second,
+materializes over 203K intermediate tuples while LFTJ produces zero.  Second,
 cardinality-aware ordering is the primary performance lever for LFTJ;
 \texttt{min\_degree} and \texttt{micro} both achieve a 3.7$\times$
-speedup on the adversary 4-cycle by placing the selective variable early
-(4-cycle, adversary, $n{=}22$, runtime).  Third, binary join-order
-sensitivity exceeds 10$\times$ on adversarial data (4-cycle, adversary,
-$n{=}22$, runtime), while LFTJ remains stable regardless of atom
+speedup on the adversary 4-cycle by placing the selective variable early.
+Third, binary join-order
+sensitivity exceeds 10$\times$ on adversarial data, while LFTJ remains stable regardless of atom
 ordering.
 
 Python's per-call overhead inflates LFTJ wall-clock times relative to the
@@ -679,7 +687,7 @@ the full 3-seed benchmark (2{,}673 raw rows, 1{,}055 aggregated);
 (3)~added eight new tests for ternary relations and galloping (43~total);
 (4)~added the Umbra Mway citation, wrote Future Work and Conclusion
 sections, and reconciled every number against the regenerated artifacts.
-Items left as future work are discussed in Section~6.
+Items left as future work are discussed in Section~\ref{sec:future}.
 
 \paragraph{Presentation feedback.}
 We did not receive specific corrective feedback during the presentation.
@@ -693,7 +701,7 @@ of why the curves overlap: on symmetric $K_n$ data no variable is more
 selective than any other, so all orderings prune at the same rate,
 whereas on adversary data one relation is highly selective and ordering
 makes a 3.7$\times$ difference.  We have revised the corresponding
-sections (Section~3.2 and Section~4.2) to present these points more
+sections (Section~\ref{sec:trie-iter} and Section~\ref{sec:ordering-study}) to present these points more
 clearly.  We would also tighten the summary-slide pacing to cover all
 three findings and the future work more evenly within the six-minute
 limit.
